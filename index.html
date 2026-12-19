@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقويم المهام</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>
+  [hidden] { display: none !important; }
+  img { max-width: 100%; }
+  /* Layout: month grid (week starts Saturday) beside a day panel; stacked on phones. */
+  :root {
+    --bg: #f2f7f6;
+    --surface: #ffffff;
+    --surface-2: #e8f1ef;
+    --ink: #12302d;
+    --muted: #587471;
+    --line: #d3e2df;
+    --accent: #0e7c72;
+    --accent-ink: #ffffff;
+    --accent-soft: #d6efea;
+    --amber: #a85a07;
+    --amber-soft: #fcecd0;
+    --danger: #b42318;
+    --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    --font-body: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c1716;
+      --surface: #132423;
+      --surface-2: #19302e;
+      --ink: #e3f1ee;
+      --muted: #8fb0ab;
+      --line: #25403d;
+      --accent: #3fc4b4;
+      --accent-ink: #05211e;
+      --accent-soft: #17403c;
+      --amber: #f0b45a;
+      --amber-soft: #3a2d14;
+      --danger: #ff8a7d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0c1716;
+    --surface: #132423;
+    --surface-2: #19302e;
+    --ink: #e3f1ee;
+    --muted: #8fb0ab;
+    --line: #25403d;
+    --accent: #3fc4b4;
+    --accent-ink: #05211e;
+    --accent-soft: #17403c;
+    --amber: #f0b45a;
+    --amber-soft: #3a2d14;
+    --danger: #ff8a7d;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+    padding-block: 20px 36px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app { max-width: 1120px; margin-inline: auto; }
+
+  .top {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: 14px 20px; margin-bottom: 16px;
+  }
+  .top h1 {
+    margin: 0; font-family: var(--font-display); font-weight: 700;
+    font-size: 1.6rem; line-height: 1.25; text-wrap: balance;
+  }
+  .sub { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+
+  .nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .month {
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 150px; line-height: 1.25;
+  }
+  .month strong { font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; }
+  .month span { color: var(--muted); font-size: .8rem; }
+  .icon-btn {
+    width: 42px; height: 42px; display: grid; place-items: center;
+    border: 1px solid var(--line); background: var(--surface);
+    border-radius: 10px; padding: 0;
+  }
+  .icon-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn:hover { background: var(--surface-2); }
+  .ghost {
+    height: 42px; padding: 0 16px; border-radius: 10px; font-weight: 500;
+    border: 1px solid var(--accent); background: transparent; color: var(--accent);
+  }
+  .ghost:hover { background: var(--accent-soft); }
+
+  .layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); align-items: start; }
+    .panel { position: sticky; top: 16px; }
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px; min-width: 0;
+  }
+
+  /* calendar */
+  .dow, .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .dow { margin-bottom: 6px; }
+  .dw { text-align: center; font-size: .8rem; color: var(--muted); font-weight: 500; padding: 4px 0; }
+  .dw.wk { color: var(--amber); }
+  .dw .lg { display: none; }
+  .blank { min-height: 1px; }
+  .day {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start;
+    gap: 5px; min-width: 0; min-height: 58px; padding: 7px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); text-align: start;
+  }
+  .day.wk { background: var(--surface-2); }
+  .day:hover { border-color: var(--accent); }
+  .day .num { font-family: var(--font-display); font-weight: 600; font-size: .95rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  .day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .day.today .num { color: var(--accent); }
+  .day.sel { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .day.sel .num { color: var(--accent-ink); }
+  .dots { display: flex; flex-wrap: wrap; gap: 3px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .dots i.imp { background: var(--amber); }
+  .dots i.done { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
+  .day.sel .dots i { background: var(--accent-ink); }
+  .day.sel .dots i.imp { background: var(--amber-soft); }
+  .day.sel .dots i.done { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent-ink); }
+  .chips { display: none; width: 100%; flex-direction: column; gap: 3px; min-width: 0; }
+  .chip {
+    display: block; font-size: .72rem; line-height: 1.5; padding: 0 6px; border-radius: 5px;
+    background: var(--accent-soft); color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chip.imp { background: var(--amber-soft); color: var(--amber); }
+  .chip.done { text-decoration: line-through; color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .chip.more { background: transparent; color: var(--muted); padding: 0 2px; }
+  .day.sel .chip { background: rgb(255 255 255 / .22); color: var(--accent-ink); box-shadow: none; }
+  .day.sel .chip.more { background: transparent; }
+
+  @media (min-width: 640px) and (max-width: 859px), (min-width: 1040px) {
+    .dots { display: none; }
+    .chips { display: flex; }
+    .day { min-height: 104px; padding: 8px; }
+    .dw .lg { display: inline; }
+    .dw .sm { display: none; }
+  }
+
+  /* day panel */
+  .panel { padding: 16px; }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .eyebrow { margin: 0; color: var(--muted); font-size: .85rem; }
+  .panel h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; line-height: 1.3; }
+  .today-tag {
+    flex: none; font-size: .75rem; font-weight: 600; padding: 2px 10px; border-radius: 99px;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .progress { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
+  .bar { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+
+  .add { margin-top: 14px; display: grid; gap: 8px; }
+  .field {
+    width: 100%; height: 46px; padding: 0 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg);
+  }
+  .field::placeholder { color: var(--muted); }
+  .row2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .row2 .field { width: auto; flex: 0 1 140px; min-width: 0; }
+  .star {
+    height: 46px; padding: 0 14px; border-radius: 10px; display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--muted); font-weight: 500;
+  }
+  .star svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .star[aria-pressed="true"] { background: var(--amber-soft); border-color: var(--amber); color: var(--amber); }
+  .star[aria-pressed="true"] svg { fill: currentColor; }
+  .submit {
+    margin-inline-start: auto; height: 46px; padding: 0 22px; border-radius: 10px; border: 0;
+    background: var(--accent); color: var(--accent-ink); font-weight: 600;
+  }
+  .submit:hover { filter: brightness(1.06); }
+
+  .tasks { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+  .task {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 8px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  }
+  .check { position: relative; flex: none; width: 28px; height: 28px; display: grid; place-items: center; margin-top: -2px; cursor: pointer; }
+  .check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; transition: background .15s, border-color .15s; }
+  .box::after { content: ""; width: 6px; height: 11px; border: solid var(--accent-ink); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); opacity: 0; }
+  .check input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .check input:checked + .box::after { opacity: 1; }
+  .check input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+  .t { overflow-wrap: anywhere; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .78rem; }
+  .time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .imp { font-weight: 600; padding: 0 8px; border-radius: 99px; background: var(--amber-soft); color: var(--amber); }
+  .task.done .t { text-decoration: line-through; color: var(--muted); }
+  .task.done { background: transparent; }
+  .acts { display: flex; align-items: center; gap: 4px; flex: none; }
+  .mini {
+    height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: .8rem; display: grid; place-items: center;
+  }
+  .mini:hover { background: var(--surface-2); color: var(--ink); }
+  .mini.del { padding: 0; }
+  .mini.del:hover { color: var(--danger); }
+  .mini svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+  .empty { margin: 18px 0 4px; padding: 22px 14px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); }
+  .empty strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 2px; }
+
+  .status { margin: 14px 2px 0; color: var(--muted); font-size: .82rem; }
+
+  .toast {
+    position: fixed; z-index: 20; inset-inline: 0; margin-inline: auto; width: max-content; max-width: calc(100% - 32px);
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px;
+    background: var(--ink); color: var(--bg); font-size: .9rem; box-shadow: 0 6px 24px rgb(0 0 0 / .25);
+  }
+  .toast button { border: 0; background: transparent; color: inherit; font-weight: 600; text-decoration: underline; padding: 2px 4px; }
+
+  .who-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .who-line strong { color: var(--ink); font-weight: 600; }
+  .linklike { border: 0; background: transparent; padding: 2px 4px; color: var(--accent); font-weight: 600; text-decoration: underline; font-size: inherit; }
+
+  .login { display: grid; place-items: center; padding-block: 8vh 4vh; }
+  .login-card {
+    width: 100%; max-width: 380px; display: grid; gap: 8px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px;
+  }
+  .login-card h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; line-height: 1.25; }
+  .login-card .sub { margin: 0 0 8px; }
+  .login-card label { font-size: .85rem; color: var(--muted); font-weight: 500; margin-top: 6px; }
+  .login-card .field { direction: ltr; text-align: start; }
+  .login-card .submit { margin: 12px 0 0; width: 100%; }
+  .submit:disabled { opacity: .6; cursor: default; filter: none; }
+  .err { margin: 4px 0 0; color: var(--danger); font-size: .88rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar i, .box { transition: none; }
+  }
+</style>
+</head>
+<body>
+<section class="login" id="login" dir="rtl" lang="ar">
+  <form class="login-card" id="loginForm">
+    <h1>تقويم المهام</h1>
+    <p class="sub">سجّل دخولك عشان تشوف مهامك.</p>
+    <label for="user">اسم المستخدم</label>
+    <input class="field" id="user" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <label for="pass">الباسورد</label>
+    <input class="field" id="pass" name="password" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr" role="alert" hidden></p>
+    <button class="submit" id="loginBtn" type="submit">دخول</button>
+  </form>
+</section>
+
+<div class="app" id="app" dir="rtl" lang="ar" hidden>
+  <header class="top">
+    <div>
+      <h1>تقويم المهام</h1>
+      <p class="sub" id="todayLine"></p>
+      <p class="sub who-line">أهلاً <strong id="who"></strong> · <button class="linklike" id="logout" type="button">خروج</button></p>
+    </div>
+    <div class="nav" role="group" aria-label="التنقل بين الشهور">
+      <button class="icon-btn" id="prev" type="button" aria-label="الشهر اللي فات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="month" aria-live="polite"><strong id="month"></strong><span id="monthSum"></span></div>
+      <button class="icon-btn" id="next" type="button" aria-label="الشهر الجاي"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="ghost" id="goToday" type="button">النهارده</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card" aria-label="التقويم">
+      <div class="dow" id="dow" aria-hidden="true"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="card panel" aria-labelledby="dayDate">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow" id="dayName"></p>
+          <h2 id="dayDate"></h2>
+        </div>
+        <span class="today-tag" id="todayTag" hidden>النهارده</span>
+      </div>
+      <div class="progress" id="progress" hidden>
+        <div class="bar"><i id="barFill"></i></div>
+        <span id="progressText"></span>
+      </div>
+
+      <form class="add" id="add" autocomplete="off">
+        <input class="field" id="title" type="text" maxlength="200" placeholder="اكتب مهمة جديدة للنهارده…" aria-label="عنوان المهمة">
+        <div class="row2">
+          <input class="field" id="time" type="time" aria-label="الوقت (اختياري)">
+          <button class="star" id="imp" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/></svg>مهم</button>
+          <button class="submit" type="submit">ضيف</button>
+        </div>
+      </form>
+
+      <ul class="tasks" id="list"></ul>
+      <div class="empty" id="empty" hidden>
+        <strong>مفيش مهام في اليوم ده</strong>
+        اكتب أول مهمة فوق وهتظهر هنا.
+      </div>
+    </section>
+  </main>
+
+  <p class="status" id="status" role="status"></p>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  try { document.documentElement.dir = 'rtl'; document.documentElement.lang = 'ar'; } catch (e) {}
+
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  var DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  var WEEK = [6, 0, 1, 2, 3, 4, 5];               // columns, Saturday first (values of Date.getDay)
+  var MID = { 6:'السبت', 0:'الأحد', 1:'الاثنين', 2:'الثلاثاء', 3:'الأربعاء', 4:'الخميس', 5:'الجمعة' };
+  var SHORT = { 6:'س', 0:'ح', 1:'ن', 2:'ث', 3:'ر', 4:'خ', 5:'ج' };
+  var KEY = 'task-calendar-v1';
+
+  function $(s) { return document.querySelector(s); }
+  function n(x) { return String(x).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function pad(x) { return (x < 10 ? '0' : '') + x; }
+  function keyOf(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
+  function parseKey(k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function dateKey(d) { return keyOf(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function nextKey(k) { var d = parseKey(k); d.setDate(d.getDate() + 1); return dateKey(d); }
+  function fmtDate(k) { var d = parseKey(k); return DAYS[d.getDay()] + ' ' + n(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + n(d.getFullYear()); }
+  function fmtTime(t) {
+    var p = t.split(':'), h = +p[0], m = +p[1];
+    var suffix = h >= 12 ? 'م' : 'ص';
+    h = h % 12; if (h === 0) h = 12;
+    return n(h) + ':' + n(pad(m)) + ' ' + suffix;
+  }
+  function countWord(c) {
+    if (c === 0) return 'مفيش مهام';
+    if (c === 1) return 'مهمة واحدة';
+    if (c === 2) return 'مهمتين';
+    if (c <= 10) return n(c) + ' مهام';
+    return n(c) + ' مهمة';
+  }
+  function newId() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function cmp(a, b) {
+    var ta = a.time || '99:99', tb = b.time || '99:99';
+    return ((+a.done) - (+b.done)) || (ta < tb ? -1 : ta > tb ? 1 : 0) || ((a.createdAt || 0) - (b.createdAt || 0));
+  }
+
+  // small DOM builder; only static strings ever go into `html`
+  function h(tag, props) {
+    var e = document.createElement(tag);
+    props = props || {};
+    for (var k in props) {
+      var v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k === 'html') e.innerHTML = v;
+      else if (k === 'dataset') Object.assign(e.dataset, v);
+      else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      e.append(c.nodeType ? c : document.createTextNode(c));
+    }
+    return e;
+  }
+
+  var now = new Date();
+  var todayKey = dateKey(now);
+  var view = { y: now.getFullYear(), m: now.getMonth() };
+  var sel = todayKey;
+  var allTasks = [];   // everything saved, for every account
+  var tasks = [];      // only the signed-in account's tasks
+  var acct = null;
+  var FIRST = 'mido_1st'; // tasks saved before accounts existed belong here
+  var byDate = {};
+  var statusKind = 'pending';
+  var impOn = false;
+
+  // ---------- storage ----------
+  var store = {
+    mode: 'pending', col: null,
+    add: async function (t) {
+      await ready;
+      if (this.mode === 'db') {
+        var body = Object.assign({}, t); delete body.id;
+        try { await this.col.doc(t.id).set(body); } catch (e) { failed(); }
+      } else { allTasks.push(t); persist(); renderAll(); }
+    },
+    patch: async function (id, p) {
+      await ready;
+      if (this.mode === 'db') {
+        try { await this.col.doc(id).update(p); } catch (e) { failed(); }
+      } else {
+        var t = allTasks.find(function (x) { return x.id === id; });
+        if (t) Object.assign(t, p);
+        persist(); renderAll();
+      }
+    },
+    remove: async function (id) {
+      await ready;
+      if (this.mode === 'db') {
+        try { await this.col.doc(id).delete(); } catch (e) { failed(); }
+      } else {
+        allTasks = allTasks.filter(function (x) { return x.id !== id; });
+        persist(); renderAll();
+      }
+    }
+  };
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(allTasks)); } catch (e) {} }
+  function valid(t) { return t && typeof t.title === 'string' && /^\d{4}-\d\d-\d\d$/.test(t.date || ''); }
+  function failed() { toast('معرفتش أحفظ التعديل. جرّب تاني.'); }
+
+  async function initStore() {
+    try {
+      if (window.claude && window.claude.use) {
+        var res = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+        var db = res[0], user = res[1];
+        var uid = user ? await user.id() : null;
+        if (db && uid) {
+          store.mode = 'db';
+          store.col = db.collection('data/users/' + uid);
+          setStatus('pending');
+          var timer = setTimeout(function () { setStatus('slow'); }, 10000);
+          store.col.onSnapshot(function (snap) {
+            if (!snap.metadata.fromCache) clearTimeout(timer);
+            allTasks = snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }).filter(valid);
+            setStatus(snap.metadata.fromCache ? 'pending' : 'db');
+            renderAll();
+          }, function () { clearTimeout(timer); setStatus('error'); });
+          return;
+        }
+      }
+    } catch (e) {}
+    store.mode = 'local';
+    try { var raw = JSON.parse(localStorage.getItem(KEY) || '[]'); allTasks = Array.isArray(raw) ? raw.filter(valid) : []; } catch (e) { allTasks = []; }
+    setStatus('local');
+    renderAll();
+  }
+  var ready = Promise.resolve();
+
+  // ---------- rendering ----------
+  var STATUS = {
+    pending: 'بحمّل مهامك…',
+    db: 'المهام محفوظة في حسابك ومحدّش غيرك بيشوفها.',
+    local: 'المهام محفوظة على الجهاز ده بس.',
+    slow: 'لسه مش قادر أوصل للمهام المحفوظة. هتتحدّث لما الاتصال يرجع.',
+    error: 'الحفظ مش شغال دلوقتي. افتح الصفحة تاني.'
+  };
+  function setStatus(k) { statusKind = k; $('#status').textContent = STATUS[k] || ''; }
+
+  function buildIndex() {
+    byDate = {};
+    tasks = allTasks.filter(function (t) { return acct && (t.acct || FIRST) === acct; });
+    tasks.forEach(function (t) { (byDate[t.date] = byDate[t.date] || []).push(t); });
+    for (var k in byDate) byDate[k].sort(cmp);
+  }
+
+  function renderDow() {
+    var box = $('#dow');
+    WEEK.forEach(function (d) {
+      box.append(h('span', { class: 'dw' + (d === 5 || d === 6 ? ' wk' : '') },
+        h('span', { class: 'lg', text: MID[d] }), h('span', { class: 'sm', text: SHORT[d] })));
+    });
+  }
+
+  function renderCal() {
+    var grid = $('#grid');
+    var active = document.activeElement;
+    var focusKey = active && grid.contains(active) ? active.dataset.k : null;
+    grid.textContent = '';
+    var first = new Date(view.y, view.m, 1);
+    var lead = (first.getDay() + 1) % 7;
+    var days = new Date(view.y, view.m + 1, 0).getDate();
+    var monthTotal = 0, monthDone = 0;
+    for (var i = 0; i < lead; i++) grid.append(h('span', { class: 'blank', 'aria-hidden': 'true' }));
+    for (var d = 1; d <= days; d++) {
+      var k = keyOf(view.y, view.m, d);
+      var list = byDate[k] || [];
+      var dow = new Date(view.y, view.m, d).getDay();
+      monthTotal += list.length;
+      list.forEach(function (t) { if (t.done) monthDone++; });
+      var cls = 'day' + (dow === 5 || dow === 6 ? ' wk' : '') + (k === todayKey ? ' today' : '') + (k === sel ? ' sel' : '');
+      var dots = h('span', { class: 'dots' });
+      list.slice(0, 4).forEach(function (t) { dots.append(h('i', { class: (t.done ? 'done' : t.important ? 'imp' : '') })); });
+      var chips = h('span', { class: 'chips' });
+      list.slice(0, 2).forEach(function (t) {
+        chips.append(h('span', { class: 'chip' + (t.done ? ' done' : t.important ? ' imp' : ''), text: t.title }));
+      });
+      if (list.length > 2) chips.append(h('span', { class: 'chip more', text: '+' + n(list.length - 2) }));
+      grid.append(h('button', {
+        class: cls, type: 'button', dataset: { k: k },
+        'aria-pressed': k === sel ? 'true' : 'false',
+        'aria-label': fmtDate(k) + (list.length ? '، ' + countWord(list.length) : '')
+      }, h('span', { class: 'num', text: n(d) }), dots, chips));
+    }
+    $('#month').textContent = MONTHS[view.m] + ' ' + n(view.y);
+    $('#monthSum').textContent = monthTotal ? countWord(monthTotal) + ' · خلصت ' + n(monthDone) : 'مفيش مهام الشهر ده';
+    if (focusKey) { var f = grid.querySelector('[data-k="' + focusKey + '"]'); if (f) f.focus(); }
+  }
+
+  function taskItem(t) {
+    var cb = h('input', { type: 'checkbox', 'aria-label': 'خلّصت: ' + t.title });
+    cb.checked = !!t.done;
+    var meta = (t.time || t.important) ? h('span', { class: 'meta' },
+      t.time ? h('span', { class: 'time', text: fmtTime(t.time) }) : null,
+      t.important ? h('span', { class: 'imp', text: 'مهم' }) : null) : null;
+    return h('li', { class: 'task' + (t.done ? ' done' : ''), dataset: { id: t.id } },
+      h('label', { class: 'check' }, cb, h('span', { class: 'box', 'aria-hidden': 'true' })),
+      h('div', { class: 'body' }, h('span', { class: 't', text: t.title }), meta),
+      h('div', { class: 'acts' },
+        t.done ? null : h('button', { class: 'mini', type: 'button', dataset: { act: 'next' }, text: 'بكرة', 'aria-label': 'انقل المهمة لليوم اللي بعده' }),
+        h('button', { class: 'mini del', type: 'button', dataset: { act: 'del' }, 'aria-label': 'امسح المهمة',
+          html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' })));
+  }
+
+  function renderPanel() {
+    var d = parseKey(sel);
+    $('#dayName').textContent = DAYS[d.getDay()];
+    $('#dayDate').textContent = n(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + n(d.getFullYear());
+    $('#todayTag').hidden = sel !== todayKey;
+    $('#title').placeholder = sel === todayKey ? 'اكتب مهمة جديدة للنهارده…' : 'اكتب مهمة جديدة لليوم ده…';
+    var list = byDate[sel] || [];
+    var done = list.filter(function (t) { return t.done; }).length;
+    $('#progress').hidden = list.length === 0;
+    $('#barFill').style.width = list.length ? Math.round(done / list.length * 100) + '%' : '0';
+    $('#progressText').textContent = 'خلصت ' + n(done) + ' من ' + n(list.length);
+    var ul = $('#list');
+    ul.textContent = '';
+    list.forEach(function (t) { ul.append(taskItem(t)); });
+    $('#empty').hidden = list.length > 0 || statusKind === 'pending';
+  }
+
+  function renderAll() { buildIndex(); renderCal(); renderPanel(); }
+
+  function selectDay(k) {
+    sel = k;
+    document.querySelectorAll('#grid .day').forEach(function (b) {
+      var on = b.dataset.k === k;
+      b.classList.toggle('sel', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    renderPanel();
+  }
+
+  function setMonth(y, m) {
+    var dt = new Date(y, m, 1);
+    view = { y: dt.getFullYear(), m: dt.getMonth() };
+    sel = (view.y === now.getFullYear() && view.m === now.getMonth()) ? todayKey : keyOf(view.y, view.m, 1);
+    renderCal(); renderPanel();
+  }
+
+  // ---------- toast ----------
+  var toastTimer;
+  function toast(msg, actionLabel, fn) {
+    var el = $('#toast');
+    el.textContent = '';
+    el.append(h('span', { text: msg }));
+    if (actionLabel) el.append(h('button', { type: 'button', text: actionLabel, onclick: function () { el.hidden = true; fn(); } }));
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, 6000);
+  }
+
+  // ---------- events ----------
+  $('#prev').addEventListener('click', function () { setMonth(view.y, view.m - 1); });
+  $('#next').addEventListener('click', function () { setMonth(view.y, view.m + 1); });
+  $('#goToday').addEventListener('click', function () { setMonth(now.getFullYear(), now.getMonth()); });
+  $('#grid').addEventListener('click', function (e) {
+    var b = e.target.closest('.day');
+    if (b) { selectDay(b.dataset.k); $('#title').focus({ preventScroll: false }); }
+  });
+
+  $('#imp').addEventListener('click', function () { setImp(!impOn); });
+  function setImp(v) { impOn = v; $('#imp').setAttribute('aria-pressed', v ? 'true' : 'false'); }
+
+  $('#add').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = $('#title').value.trim();
+    if (!title) { $('#title').focus(); return; }
+    var t = { id: newId(), title: title, date: sel, time: $('#time').value || '', important: impOn, done: false, createdAt: Date.now(), acct: acct };
+    $('#title').value = ''; $('#time').value = ''; setImp(false);
+    store.add(t);
+    $('#title').focus();
+  });
+
+  function rowTask(el) {
+    var li = el.closest('li');
+    return li ? tasks.find(function (x) { return x.id === li.dataset.id; }) : null;
+  }
+  $('#list').addEventListener('change', function (e) {
+    if (e.target.type !== 'checkbox') return;
+    var t = rowTask(e.target);
+    if (t) store.patch(t.id, { done: e.target.checked });
+  });
+  $('#list').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var t = rowTask(b);
+    if (!t) return;
+    if (b.dataset.act === 'del') {
+      var copy = Object.assign({}, t);
+      store.remove(t.id);
+      toast('اتمسحت المهمة', 'تراجع', function () { store.add(copy); });
+    } else if (b.dataset.act === 'next') {
+      var to = nextKey(t.date);
+      store.patch(t.id, { date: to });
+      toast('اتنقلت لـ ' + fmtDate(to));
+    }
+  });
+
+  // ---------- start ----------
+  $('#todayLine').textContent = 'النهارده ' + fmtDate(todayKey);
+  renderDow();
+  setStatus('pending');
+  renderAll();
+  ready = initStore();
+
+  // ---------- sign in ----------
+  // Only salted hashes are kept here, so the passwords are not readable in the page source.
+  var ACCOUNTS = {
+    'mido_1st': '32e7295d7303cc3b811f9690dbf266d92e9896a424e6660cfd647262b3bc715a',
+    'shahd_1st': 'f84c7e6c36e63abe495b4598470a98923265481a52701e3dad435efe1ca2f0eb'
+  };
+  async function sha(s) {
+    var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+  }
+  function enter(u) {
+    acct = u;
+    $('#login').hidden = true;
+    $('#app').hidden = false;
+    $('#who').textContent = u;
+    setMonth(now.getFullYear(), now.getMonth());
+    renderAll();
+  }
+  $('#loginForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('#loginErr'), btn = $('#loginBtn');
+    err.hidden = true;
+    if (!(window.crypto && window.crypto.subtle)) {
+      err.textContent = 'المتصفح ده مش بيدعم تسجيل الدخول. جرّب كروم.'; err.hidden = false; return;
+    }
+    var u = $('#user').value.trim().toLowerCase(), p = $('#pass').value;
+    var hx = await sha('taskcal|' + u + '|' + p);
+    if (Object.prototype.hasOwnProperty.call(ACCOUNTS, u) && ACCOUNTS[u] === hx) {
+      $('#user').value = ''; $('#pass').value = '';
+      enter(u);
+    } else {
+      err.textContent = 'اسم المستخدم أو الباسورد غلط.'; err.hidden = false;
+      btn.disabled = true;
+      setTimeout(function () { btn.disabled = false; }, 1500);
+      $('#pass').value = ''; $('#pass').focus();
+    }
+  });
+  $('#logout').addEventListener('click', function () {
+    acct = null;
+    $('#app').hidden = true;
+    $('#toast').hidden = true;
+    $('#login').hidden = false;
+    renderAll();
+    $('#user').focus();
+  });
+  $('#user').focus();
+})();
+</script>
+</body>
+</html>
